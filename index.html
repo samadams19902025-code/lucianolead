@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cerca Lead Locali</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#181b22; --card2:#1f232c; --line:#2a2f3a;
+    --txt:#e8eaed; --muted:#9aa3b2; --accent:#4f8cff; --accent2:#3ad29f;
+    --warn:#ffcc55; --err:#ff6b6b; --radius:14px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f4f6fa; --card:#ffffff; --card2:#f0f3f8; --line:#e2e6ee;
+      --txt:#1a1d24; --muted:#5c6675; --accent:#2f6bff; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 18px 80px}
+  h1{font-size:1.5rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 22px;font-size:.95rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;margin-bottom:16px}
+  .card h2{font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;
+    color:var(--muted);margin:0 0 14px}
+  label{display:block;font-size:.82rem;color:var(--muted);margin:0 0 5px}
+  input,textarea{width:100%;background:var(--card2);border:1px solid var(--line);
+    color:var(--txt);border-radius:9px;padding:10px 12px;font-size:.95rem;font-family:inherit}
+  input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+  .grid{display:grid;gap:14px}
+  .grid.two{grid-template-columns:1fr 1fr}
+  .grid.three{grid-template-columns:1fr 1fr 1fr}
+  @media(max-width:640px){.grid.two,.grid.three{grid-template-columns:1fr}}
+  .field{margin-bottom:0}
+  .hint{font-size:.72rem;color:var(--muted);margin-top:4px}
+  .hint a{color:var(--accent);text-decoration:none}
+  .row-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px}
+  button{background:var(--accent);color:#fff;border:0;border-radius:10px;
+    padding:12px 20px;font-size:.98rem;font-weight:600;cursor:pointer}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+  .log{background:#0a0c10;border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;color:#cdd3dd;
+    max-height:240px;overflow:auto;white-space:pre-wrap;display:none}
+  @media (prefers-color-scheme: light){.log{background:#0d1017;color:#d7dbe4}}
+  .log.show{display:block}
+  .log .ok{color:var(--accent2)} .log .w{color:var(--warn)} .log .e{color:var(--err)}
+  .stat{display:inline-flex;flex-direction:column;background:var(--card2);
+    border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:0 8px 8px 0}
+  .stat b{font-size:1.2rem} .stat span{font-size:.72rem;color:var(--muted)}
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:collapse;width:100%;font-size:.85rem;min-width:720px}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--card2);color:var(--muted);font-weight:600;position:sticky;top:0}
+  td.owner{font-weight:600}
+  .tag{font-size:.68rem;padding:2px 7px;border-radius:20px;background:var(--card2);
+    border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .tag.ver{color:var(--warn);border-color:var(--warn)}
+  .hidden{display:none}
+  a.maps{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Cerca Lead Locali</h1>
+  <p class="sub">Estrae da Google Maps le attività <b>senza sito web</b> con <b>numero di cellulare</b>, e prova a trovare il nome del titolare. Tutto gira nel tuo browser: le chiavi restano sul tuo PC, non vengono salvate né inviate a nessuno tranne i tre servizi (Apify, Serper, Anthropic).</p>
+
+  <div class="card">
+    <h2>1 · Le tue chiavi API</h2>
+    <div class="grid three">
+      <div class="field">
+        <label>Chiave Apify</label>
+        <input id="k_apify" type="password" placeholder="apify_api_...">
+        <div class="hint"><a href="https://console.apify.com/account/integrations" target="_blank">console.apify.com → Integrations</a></div>
+      </div>
+      <div class="field">
+        <label>Chiave Serper</label>
+        <input id="k_serper" type="password" placeholder="stringa alfanumerica">
+        <div class="hint"><a href="https://serper.dev/api-key" target="_blank">serper.dev → API Key</a> (2.500 gratis)</div>
+      </div>
+      <div class="field">
+        <label>Chiave Anthropic</label>
+        <input id="k_anthropic" type="password" placeholder="sk-ant-...">
+        <div class="hint"><a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com → API Keys</a></div>
+      </div>
+    </div>
+    <div class="row-actions">
+      <label style="display:flex;align-items:center;gap:8px;color:var(--txt);font-size:.85rem;margin:0">
+        <input type="checkbox" id="remember" style="width:auto"> Ricorda le chiavi su questo browser
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2 · Cosa cercare</h2>
+    <div class="grid two">
+      <div class="field">
+        <label>Zona / Città</label>
+        <input id="citta" placeholder="es. Cagliari  ·  Quartu Sant'Elena">
+      </div>
+      <div class="field">
+        <label>Max risultati per categoria</label>
+        <input id="cap" type="number" value="40" min="5" max="120">
+      </div>
+    </div>
+    <div class="field" style="margin-top:14px">
+      <label>Categorie (una per riga, oppure separate da virgola)</label>
+      <textarea id="categorie" rows="3" placeholder="ristoranti&#10;bar&#10;parrucchieri"></textarea>
+    </div>
+    <div class="row-actions" style="margin-top:16px">
+      <button id="go">Cerca lead</button>
+      <button id="stop" class="ghost hidden">Interrompi</button>
+      <span id="phase" class="hint"></span>
+    </div>
+  </div>
+
+  <div id="log" class="log"></div>
+
+  <div id="results" class="card hidden">
+    <h2>3 · Risultati</h2>
+    <div id="stats"></div>
+    <div class="row-actions" style="margin:2px 0 14px">
+      <button id="dl" class="ghost">Scarica CSV</button>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>Attività</th><th>Cellulare</th><th>Categoria</th><th>Titolare</th><th>Indirizzo</th><th>Maps</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const ANTHROPIC_MODEL = "claude-haiku-4-5";
+let STOP = false, ROWS = [], CURR_CITTA = "";
+
+/* ---------- log helpers ---------- */
+const logEl = $("log");
+function log(msg, cls){
+  logEl.classList.add("show");
+  const line = document.createElement("div");
+  if(cls) line.className = cls;
+  line.textContent = msg;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function phase(t){ $("phase").textContent = t; }
+
+/* ---------- keys persistence ---------- */
+function loadKeys(){
+  if(localStorage.getItem("ll_remember") === "1"){
+    $("remember").checked = true;
+    $("k_apify").value = localStorage.getItem("ll_apify") || "";
+    $("k_serper").value = localStorage.getItem("ll_serper") || "";
+    $("k_anthropic").value = localStorage.getItem("ll_anthropic") || "";
+  }
+}
+function saveKeys(){
+  if($("remember").checked){
+    localStorage.setItem("ll_remember","1");
+    localStorage.setItem("ll_apify", $("k_apify").value.trim());
+    localStorage.setItem("ll_serper", $("k_serper").value.trim());
+    localStorage.setItem("ll_anthropic", $("k_anthropic").value.trim());
+  } else {
+    ["ll_remember","ll_apify","ll_serper","ll_anthropic"].forEach(k=>localStorage.removeItem(k));
+  }
+}
+loadKeys();
+
+/* ---------- pipeline logic (port da lead_pipeline.py) ---------- */
+function isMobile(phone){
+  let d = (phone||"").replace(/\D/g,"");
+  if(d.startsWith("39")) d = d.slice(2);
+  return d.startsWith("3");
+}
+function norm(p){ return (p||"").replace(/\D/g,""); }
+
+function ownerFromTitle(title, citta){
+  const m = /\bdi\s+(.+)$/i.exec((title||"").trim());
+  if(!m) return "";
+  let cand = m[1].replace(/\s*(snc|sas|srls?|spa|&\s*c\.?).*$/i,"").replace(/^[\s.,&]+|[\s.,&]+$/g,"");
+  const stop = new Set(["via","san","santa","cucina","mare","terra",
+    ...citta.toLowerCase().split(/\s+/)]);
+  const parts = cand.split(/\s+/);
+  if(parts.length >= 2 && !stop.has(parts[0].toLowerCase())) return cand + " (titolo)";
+  return "";
+}
+
+const CAT_WORDS = /\b(pizzeria|pizzetteria|ristorante|trattoria|osteria|bar|caff[eè]|caffetteria|pub|gelateria|pasticceria|panificio|macelleria|salone|parrucchier[ei]|parrucchiera|barbiere|centro estetico|estetica|beauty lab|beauty|hair|nails|spa)\b/gi;
+function coreName(nome){
+  let s = (nome||"").replace(/[-–]/g," ").replace(CAT_WORDS," ").replace(/\s+/g," ").trim();
+  return s || (nome||"");
+}
+
+/* ---------- Apify ---------- */
+async function apify(path, key, method="GET", body=null){
+  const res = await fetch("https://api.apify.com/v2/"+path, {
+    method,
+    headers:{ "Authorization":"Bearer "+key,
+      ...(body?{"Content-Type":"application/json"}:{}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if(!res.ok) throw new Error("Apify "+res.status+": "+(await res.text()).slice(0,180));
+  return res.json();
+}
+
+/* ---------- Serper ---------- */
+async function serper(q, key){
+  const res = await fetch("https://google.serper.dev/search", {
+    method:"POST",
+    headers:{ "X-API-KEY":key, "Content-Type":"application/json" },
+    body: JSON.stringify({ q, gl:"it", hl:"it", num:8 })
+  });
+  if(!res.ok) throw new Error("Serper "+res.status);
+  return res.json();
+}
+function resultsBlob(data){
+  const out = [];
+  const kg = data.knowledgeGraph;
+  if(kg && (kg.title || kg.description)){
+    out.push("[SCHEDA] "+(kg.title||"")+" — "+(kg.description||"")+" "+
+      (kg.attributes ? JSON.stringify(kg.attributes) : ""));
+  }
+  for(const it of (data.organic||[]).slice(0,6)){
+    const t=(it.title||"").trim(), s=(it.snippet||"").trim();
+    if(t||s) out.push("- "+t+"\n  "+s);
+  }
+  return out.join("\n");
+}
+
+/* ---------- Anthropic ---------- */
+const PROMPT = `Sei un estrattore rigoroso. Devi trovare il NOME E COGNOME del titolare/proprietario dell'attività dai risultati di ricerca (per lo più visure camerali / registro imprese trovati cercando la partita IVA). ZERO margine di errore: meglio null che un nome sbagliato.
+
+Attività CERCATA: "{nome}"
+Città: {citta}
+Indirizzo: {ind}
+
+Risultati di ricerca:
+{blob}
+
+REGOLA DI VERIFICA (obbligatoria prima di accettare un nome):
+- Accetta un titolare SOLO da un record (visura, scheda azienda, directory) in cui l'attività CORRISPONDE a quella cercata: il nome dell'attività deve combaciare E l'indirizzo (via e/o città) deve combaciare. Il nome del titolare tipicamente sta nella ragione sociale ("... di Cognome Nome", "... di Cognome Nome & C. Sas/Snc") o nel campo titolare/legale rappresentante della visura.
+- Se il record trovato ha un nome simile ma indirizzo diverso, oppure indirizzo giusto ma nome diverso, NON è la stessa attività: rispondi null.
+- Se nessun record combacia su nome E indirizzo con ragionevole certezza, rispondi null. Non dedurre, non inventare, non usare autori di recensioni o nomi di catene/portali.
+- Se più titolari nello stesso record verificato, elencali tutti.
+
+Rispondi SOLO con un oggetto JSON su una riga: {"titolare": "Nome Cognome" oppure null, "match": "nome+indirizzo combaciano" oppure "nessun record combacia"}`;
+
+async function claudeExtract(key, nome, citta, ind, blob){
+  const content = PROMPT.replace("{nome}",nome).replace("{citta}",citta)
+    .replace("{ind}",ind||"").replace("{blob}",blob);
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST",
+    headers:{
+      "x-api-key":key,
+      "anthropic-version":"2023-06-01",
+      "anthropic-dangerous-direct-browser-access":"true",
+      "Content-Type":"application/json"
+    },
+    body: JSON.stringify({ model:ANTHROPIC_MODEL, max_tokens:100,
+      messages:[{role:"user", content}] })
+  });
+  if(!res.ok) throw new Error("Anthropic "+res.status+": "+(await res.text()).slice(0,160));
+  const data = await res.json();
+  const text = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("").trim();
+  const m = /\{[\s\S]*\}/.exec(text);
+  if(!m) return "";
+  try{ const v = JSON.parse(m[0]).titolare; return (typeof v==="string") ? v.trim() : ""; }
+  catch(e){ return ""; }
+}
+
+/* ---------- table ---------- */
+function esc(s){ return (s??"").toString().replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+function renderTable(){
+  const tb = $("tbody"); tb.innerHTML = "";
+  for(const r of ROWS){
+    const tr = document.createElement("tr");
+    const ver = /VERIFICARE/i.test(r.Fonte_Titolare) ? '<span class="tag ver">da verificare</span>' : "";
+    tr.innerHTML =
+      "<td>"+esc(r.Nome)+"</td>"+
+      "<td>"+esc(r.Telefono)+"</td>"+
+      "<td>"+esc(r.Categoria)+"</td>"+
+      '<td class="owner">'+esc(r.Titolare||"—")+" "+ver+"</td>"+
+      "<td>"+esc(r.Indirizzo)+"</td>"+
+      "<td>"+(r.Maps_URL?'<a class="maps" href="'+esc(r.Maps_URL)+'" target="_blank">apri</a>':"")+"</td>";
+    tb.appendChild(tr);
+  }
+}
+function renderStats(o){
+  $("stats").innerHTML = Object.entries(o).map(([k,v])=>
+    '<span class="stat"><b>'+v+'</b><span>'+k+'</span></span>').join("");
+}
+
+/* ---------- main run ---------- */
+async function run(){
+  STOP = false; ROWS = [];
+  const kA=$("k_apify").value.trim(), kS=$("k_serper").value.trim(), kC=$("k_anthropic").value.trim();
+  const citta=$("citta").value.trim();
+  const cap=Math.max(5, parseInt($("cap").value)||40);
+  const cats=$("categorie").value.split(/[\n,]/).map(s=>s.trim()).filter(Boolean);
+  CURR_CITTA = citta;
+
+  if(!kA||!kS||!kC){ alert("Inserisci tutte e 3 le chiavi API."); return; }
+  if(!citta){ alert("Inserisci la zona/città."); return; }
+  if(!cats.length){ alert("Inserisci almeno una categoria."); return; }
+  saveKeys();
+
+  logEl.innerHTML=""; logEl.classList.add("show");
+  $("results").classList.add("hidden");
+  $("go").disabled=true; $("stop").classList.remove("hidden");
+
+  try{
+    /* STEP 0 — budget */
+    phase("controllo credito Apify…");
+    const u = await apify("users/me/usage/monthly", kA);
+    const used = u.data.totalUsageCreditsUsdAfterVolumeDiscount;
+    const est = +(cap*cats.length*0.004).toFixed(2);
+    log(`Apify usato questo mese: $${used.toFixed(2)} | stima di questa ricerca: ~$${est} (${cap}×${cats.length} categorie)`);
+    if(used < 5 && est > (5-used)){
+      if(!confirm(`Attenzione: la stima ($${est}) potrebbe superare il credito gratuito residuo ($${(5-used).toFixed(2)}). Procedo comunque?`)){
+        throw new Error("Annullato dall'utente.");
+      }
+    }
+
+    /* STEP 1 — Apify run */
+    phase("cattura da Google Maps…");
+    log(`Cattura: ${citta} | categorie: ${cats.join(", ")} …`);
+    const run = await apify("acts/compass~crawler-google-places/runs", kA, "POST", {
+      searchStringsArray: cats,
+      locationQuery: citta+", Italy",
+      maxCrawledPlacesPerSearch: cap,
+      language: "it",
+      website: "withoutWebsite"
+    });
+    const rid = run.data.id, ds = run.data.defaultDatasetId;
+    let st;
+    for(let i=0;i<60 && !STOP;i++){
+      await sleep(15000);
+      st = (await apify("actor-runs/"+rid, kA)).data;
+      log("  …stato: "+st.status);
+      if(!["READY","RUNNING"].includes(st.status)) break;
+    }
+    if(STOP) throw new Error("Interrotto.");
+    log("Cattura finita. Costo reale: $"+(st.usageTotalUsd||0).toFixed(3), "ok");
+    const items = await apify("datasets/"+ds+"/items?clean=true", kA);
+
+    /* STEP 2 — filtro cellulari + dedup interno + titolo */
+    phase("filtro cellulari…");
+    const seen = new Set(); let tot=0, mob=0, dup=0;
+    for(const it of items){
+      tot++;
+      const ph = it.phone || "";
+      if(!isMobile(ph)) continue;
+      mob++;
+      const n = norm(ph);
+      if(seen.has(n)){ dup++; continue; }
+      seen.add(n);
+      ROWS.push({
+        Nome: it.title||"", Telefono: ph, Categoria: it.categoryName||"",
+        Indirizzo: it.address||"", Maps_URL: it.url||"",
+        Recensioni: it.reviewsCount??"", Voto: it.totalScore??"",
+        Titolare: ownerFromTitle(it.title||"", citta), Fonte_Titolare:"",
+        Chiamato:"", Esito:"", Appuntamento:"", Note:""
+      });
+    }
+    log(`Totali ${tot} | cellulari ${mob} | fissi scartati ${tot-mob} | doppioni ${dup} | da lavorare ${ROWS.length}`,"ok");
+    $("results").classList.remove("hidden");
+    renderTable();
+    renderStats({Totali:tot, Cellulari:mob, "Fissi scartati":tot-mob, Lead:ROWS.length, "Con nome":0});
+    if(!ROWS.length) throw new Error("Nessun cellulare trovato.");
+
+    /* STEP 3 — arricchimento nomi */
+    phase("ricerca nomi titolari…");
+    let found = ROWS.filter(r=>r.Titolare).length;
+    for(let i=0;i<ROWS.length && !STOP;i++){
+      const r = ROWS[i];
+      if(r.Titolare){ continue; }
+      try{
+        let data = await serper(`${r.Nome} ${citta} partita iva`, kS);
+        let owner = await claudeExtract(kC, r.Nome, citta, r.Indirizzo, resultsBlob(data));
+        if(!owner){
+          const data2 = await serper(`"${coreName(r.Nome)} di" ${citta}`, kS);
+          owner = await claudeExtract(kC, r.Nome, citta, r.Indirizzo, resultsBlob(data2));
+        }
+        if(owner){ r.Titolare=owner; r.Fonte_Titolare="serper+haiku DA VERIFICARE"; found++; }
+        else { r.Fonte_Titolare="llm:non trovato"; }
+        log(`  ${i+1}/${ROWS.length}  ${r.Nome.slice(0,40)} -> ${owner||"-"}`);
+      }catch(e){
+        r.Fonte_Titolare="errore"; log(`  ${i+1}/${ROWS.length}  ${r.Nome.slice(0,40)} -> ERR ${e.message}`,"e");
+      }
+      renderTable();
+      renderStats({Totali:tot, Cellulari:mob, "Fissi scartati":tot-mob, Lead:ROWS.length, "Con nome":found});
+      await sleep(200);
+    }
+    phase(STOP ? "interrotto." : "fatto ✓");
+    log(STOP ? "Interrotto." : `PRONTO: ${found}/${ROWS.length} nomi trovati (da verificare).`, "ok");
+
+  }catch(e){
+    log("ERRORE: "+e.message, "e");
+    phase("errore");
+    alert("Errore: "+e.message);
+  }finally{
+    $("go").disabled=false; $("stop").classList.add("hidden");
+  }
+}
+
+/* ---------- CSV download ---------- */
+function downloadCSV(){
+  if(!ROWS.length) return;
+  const cols = ["Nome","Telefono","Categoria","Indirizzo","Maps_URL","Recensioni","Voto",
+    "Titolare","Fonte_Titolare","Chiamato","Esito","Appuntamento","Note"];
+  const q = v => { v=(v??"").toString(); return /[";\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+  const lines = [cols.join(";")];
+  for(const r of ROWS) lines.push(cols.map(c=>q(r[c])).join(";"));
+  const blob = new Blob(["﻿"+lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
+  const slug = CURR_CITTA.toLowerCase().replace(/\W+/g,"_").replace(/^_|_$/g,"") || "lead";
+  const d = new Date(), pad=n=>String(n).padStart(2,"0");
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href=url; a.download=`${slug}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_lead.csv`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+$("go").addEventListener("click", run);
+$("stop").addEventListener("click", ()=>{ STOP=true; phase("interruzione…"); });
+$("dl").addEventListener("click", downloadCSV);
+</script>
+</body>
+</html>
